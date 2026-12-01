@@ -3072,6 +3072,26 @@ html.native-shell .hand {
     height: 72px;
   }
 
+  /* In the shrunken 72px response/discard card a five-character title such as
+     更衣室鼓舞 wraps to two lines at 14px and pushes .card-desc out of #hand.
+     Drop the decorative art and keep the title to one ellipsised line so the
+     title and the two-line description both stay inside the card. */
+  .game-shell:has(.response-panel.active) .action-card .card-art,
+  .game-shell:has(.discard-panel.active) .action-card .card-art {
+    display: none;
+  }
+
+  .game-shell:has(.response-panel.active) .action-card .card-title,
+  .game-shell:has(.discard-panel.active) .action-card .card-title {
+    margin: 1px 0;
+    font-size: 13px;
+    line-height: 1.1;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .hand {
     grid-column: 1;
     grid-row: 2;
