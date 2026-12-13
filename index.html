@@ -17,17 +17,19 @@
     <main class="game-shell">
       <section class="scoreboard" aria-label="比赛记分牌">
         <div class="score-team">
-          <span class="score-label">HOME</span>
+          <span class="score-label">核心方</span>
           <strong id="homeScore">00</strong>
         </div>
         <div class="score-center">
           <span id="quarterLabel">Q1</span>
           <strong id="clockLabel">12:00</strong>
           <span id="phaseLabel">开球</span>
+          <span id="deckCountLabel" class="deck-pill" title="剩余牌堆">牌堆 0</span>
+          <span id="clutchBadge" class="clutch-badge">绝杀</span>
           <span id="turnTimerLabel" class="turn-timer"></span>
         </div>
         <div class="score-team away">
-          <span class="score-label">AWAY</span>
+          <span class="score-label">挑战方</span>
           <strong id="awayScore">00</strong>
         </div>
         <div class="score-actions">
@@ -41,15 +43,18 @@
       <section class="arena">
         <div class="court-lines" aria-hidden="true">
           <div class="half-line"></div>
-          <div class="center-circle"></div>
+          <div class="center-circle"><span class="center-mark">NBA<br />KILL</span></div>
           <div class="paint top"></div>
           <div class="paint bottom"></div>
           <div class="arc top"></div>
           <div class="arc bottom"></div>
         </div>
 
+        <svg id="fxTrajectory" class="fx-trajectory" aria-hidden="true"></svg>
         <div id="playerGrid" class="player-grid"></div>
         <div id="ball" class="ball" aria-hidden="true"></div>
+        <div id="playStage" class="play-stage" aria-hidden="true"></div>
+        <div id="fxFloatLayer" class="fx-float-layer" aria-hidden="true"></div>
         <div id="tipoffBanner" class="tipoff-banner"></div>
         <div id="targetHint" class="target-hint"></div>
         <div id="coachTip" class="coach-tip"></div>
@@ -57,6 +62,7 @@
 
       <section class="bench">
         <div id="responsePanel" class="response-panel"></div>
+        <div id="discardPanel" class="discard-panel"></div>
         <div class="bench-top">
           <div>
             <span class="eyebrow">手牌</span>
@@ -144,18 +150,16 @@
           <h2>快速规则</h2>
         </div>
         <ul class="rules-list">
-          <li>每局随机身份，你可能是核心、队友、挑战者或独狼；核心身份公开，其余身份默认隐藏。</li>
-          <li>每回合摸 2 张；手牌上限等于当前体能，战术板可 +1。</li>
-          <li>突破、三分、抢断、包夹、战术犯规需要满足距离。</li>
-          <li>被进攻时进入响应链，可用防守或盖帽；部分强攻需要 2 张响应。</li>
-          <li>被战术牌指定时，可用盖帽或教练挑战抵消。</li>
-          <li>罚球会翻判定牌：红色回血，黑色摸牌。</li>
-          <li>体能归 0 时优先用自己的暂停自救；同阵营才会自动再救。对手的暂停不会被拿走。冠军戒指可自动救命一次。</li>
-          <li>同一批存活球员若一直没人离场（只剩两人时再过一轮，人更多时再过六轮），进入绝杀时间：减伤失效，暂停和冠军戒指不能再阻止离场。</li>
+          <li>每局随机身份，你可能是核心、队友、挑战者或独狼；核心身份公开且体能 +1，其余身份默认隐藏。</li>
+          <li>每回合摸 2 张；手牌上限等于当前体能，装备「战术板」可 +1。</li>
+          <li>突破（距 1）、三分（距 3）、抢断/包夹/战术犯规（距 1）需满足距离；「球鞋」距离 +1，「挡拆」本回合下一次进攻距离无限。</li>
+          <li>被进攻时进入响应链，可用防守或盖帽；奥尼尔近距暴扣与艾弗森交叉步突破需特殊防守。</li>
+          <li>被敌对战术指定时，可用盖帽或教练挑战抵消；「战术犯规」将封锁目标下一回合的进攻牌。</li>
+          <li>罚球翻开判定牌：红色回复 1 点体能，黑色摸 1 张牌；记分牌统计核心方与挑战方实时得分。</li>
+          <li>体能归 0 时优先触发「冠军戒指」或自己的「暂停」自救；同阵营才会自动交暂停救援，绝杀时间下无法阻止离场。</li>
           <li>淘汰挑战者摸 3 张；核心误伤队友会清空手牌和装备。</li>
-          <li>拖拽手牌可调整顺序；结束回合若超过手牌上限，需要自己选择弃牌。</li>
-          <li>无牌可出或无可响应牌时，系统会提示并快速结束当前操作。</li>
-          <li>AI 有出牌节奏和三档难度：新秀偏随机，轮换主力按身份站队，名人堂会集火、拆牌和支援队友。</li>
+          <li>选牌后可直接点击其他手牌切换，或再点同张取消；超上限或被包夹时在手牌区点选弃置。</li>
+          <li>AI 采用阵营行为推理，不再透视隐藏身份：新秀偏随机，轮换主力按局势站队，名人堂会连招发育、拆牌与支援。</li>
         </ul>
         <div class="modal-footer">
           <button id="closeRulesBtn" type="button">明白</button>
@@ -170,6 +174,7 @@
           <h2>终场</h2>
           <p id="endSummary">比赛结束。</p>
         </div>
+        <div id="endBoxScore" class="end-box-score"></div>
         <div class="end-actions">
           <button id="homeFromEndBtn" class="ghost" type="button">返回首页</button>
           <button id="rematchBtn" type="button">重来本局</button>

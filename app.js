@@ -28,7 +28,7 @@ const roster = [
     skin: "#b8794f",
     hair: "#211915",
     beard: 0.72,
-    skill: "无球引力：三分若被防守抵消，你摸 1 张。",
+    skill: "无球引力：三分距离 +2；三分被防守或盖帽抵消后摸 1 张。",
     photoFile: "Stephen Curry Shooting.jpg",
   },
   {
@@ -92,7 +92,7 @@ const roster = [
     skin: "#6f442f",
     hair: "#151515",
     beard: 0.28,
-    skill: "丝滑变向：被防守后可令目标弃 1 张。",
+    skill: "丝滑变向：你的进攻被防守或盖帽抵消后，令目标弃 1 张。",
     photoFile: "Shai Gilgeous-Alexander (51815871018) (cropped).jpg",
   },
   {
@@ -124,7 +124,7 @@ const roster = [
     skin: "#6a3f2d",
     hair: "#111111",
     beard: 0.35,
-    skill: "起飞隔扣：快攻造成首次伤害后再摸 1 张。",
+    skill: "起飞隔扣：快攻造成首次伤害后摸 1 张。",
     photoFile: "Anthony Edwards (cropped).jpg",
   },
   {
@@ -172,7 +172,7 @@ const roster = [
     skin: "#d09261",
     hair: "#15110f",
     beard: 0.08,
-    skill: "长城护框：你每轮第一次用盖帽响应后，摸 1 张。",
+    skill: "长城护框：每轮首次用盖帽成功响应后，摸 1 张。",
     photoFile: "Yao Ming in 2014 (cropped).jpg",
   },
   {
@@ -220,7 +220,7 @@ const roster = [
     skin: "#6a3f2d",
     hair: "#080808",
     beard: 0.22,
-    skill: "篮下暴扣：距离 1 的突破需要 2 张防守响应。",
+    skill: "篮下暴扣：距离 1 的突破需要 2 张防守或盖帽响应。",
     photoFile: "Shaquille O'Neal1.jpg",
   },
   {
@@ -236,7 +236,7 @@ const roster = [
     skin: "#70432f",
     hair: "#121212",
     beard: 0.36,
-    skill: "交叉步：你使用突破时，目标响应牌需求距离 +1。",
+    skill: "交叉步：突破距离 +1；距离 1 的突破需 2 张防守或 1 张盖帽化解。",
     photoFile: "Allen Iverson Lipofsky.jpg",
     photoPosition: "50% 18%",
   },
@@ -302,7 +302,7 @@ const roster = [
     skin: "#d59461",
     hair: "#15110f",
     beard: 0.05,
-    skill: "内外摇摆：你使用三分被防守后，可弃目标 1 张牌。",
+    skill: "内外摇摆：三分被防守或盖帽抵消后，可弃目标 1 张牌。",
     photoFile: "Wang ZhiZhi.jpg",
   },
   {
@@ -339,7 +339,7 @@ const cardCatalog = {
     type: "进攻",
     icon: "3",
     color: "#2c86ff",
-    desc: "远距离出手。被防守后你摸 1 张。",
+    desc: "距 3 远投，命中记 3 分，未防住则 -1 体能。",
     target: "enemy",
     offensive: true,
     range: 3,
@@ -375,7 +375,7 @@ const cardCatalog = {
     type: "战术",
     icon: "!",
     color: "#ac5cff",
-    desc: "弃置目标 1 张手牌或装备。",
+    desc: "距 1 抢断，弃置目标 1 张手牌或装备。",
     target: "enemy",
     tactic: true,
   },
@@ -402,7 +402,7 @@ const cardCatalog = {
     type: "战术",
     icon: "»",
     color: "#ff7b29",
-    desc: "自动攻击两个敌方目标。",
+    desc: "无视距离，连续冲击最多 2 名目标。",
     target: "none",
     tactic: true,
   },
@@ -411,7 +411,7 @@ const cardCatalog = {
     type: "战术",
     icon: "Ⅱ",
     color: "#b52736",
-    desc: "目标弃 2 张；不足则 -1 体能。",
+    desc: "距 1 包夹，目标弃 2 张，不足则 -1 体能。",
     target: "enemy",
     tactic: true,
   },
@@ -438,7 +438,7 @@ const cardCatalog = {
     type: "战术",
     icon: "!",
     color: "#7f1d1d",
-    desc: "令目标本回合不能使用进攻牌。",
+    desc: "距 1 犯规，封锁目标下回合进攻牌。",
     target: "enemy",
     tactic: true,
     hostile: true,
@@ -767,11 +767,26 @@ function buildRoster() {
   renderLanPanel();
 }
 
+const equipIcons = {
+  shoes: "👟",
+  sleeve: "🛡️",
+  board: "📋",
+  ring: "💍",
+};
+
 function renderPlayerCard(player, compact = false) {
   const role = player.role;
-  const hearts = Array.from({ length: player.maxHp }, (_, i) => `<span class="heart ${i < player.hp ? "" : "empty"}"></span>`).join("");
-  const cards = Array.from({ length: Math.min(player.hand?.length || 0, 8) }, () => `<span class="mini-card"></span>`).join("");
-  const equipment = Object.values(player.equipment || {}).map((card) => `<span class="pill">${card.name}</span>`).join("");
+  const lowHp = player.alive && player.hp === 1;
+  const hearts = Array.from({ length: player.maxHp }, (_, i) => `<span class="heart ${i < player.hp ? "" : "empty"} ${lowHp && i === 0 ? "pulse-low" : ""}"></span>`).join("");
+  const handCount = player.hand?.length || 0;
+  const cards = Array.from({ length: Math.min(handCount, 8) }, () => `<span class="mini-card"></span>`).join("")
+    + (handCount > 8 ? `<span class="pill hand-more">+${handCount - 8}</span>` : "");
+  const equipment = Object.entries(player.equipment || {}).map(([slot, card]) => `<span class="pill equip-pill">${equipIcons[slot] || ""}${card.name}</span>`).join("");
+  const statuses = [];
+  if (player.offenseLocked) statuses.push(`<span class="pill status-pill status-locked">🔒禁攻</span>`);
+  if (player.screenTurns > 0) statuses.push(`<span class="pill status-pill status-screen">🎯无限距</span>`);
+  if ((player.hotStreak || 0) >= 2 && player.alive) statuses.push(`<span class="pill status-pill status-hot">🔥${player.hotStreak}连中</span>`);
+  const extraPills = `${equipment}${statuses.join("")}`;
   return `
     <article class="player-card avatar-mode-${state.avatarStyle}" style="--team:${role.color};--skin:${role.skin};--hair:${role.hair};--beard:${role.beard};--photo-position:${role.photoPosition || "50% 12%"}">
       ${renderAvatar(role)}
@@ -784,7 +799,7 @@ function renderPlayerCard(player, compact = false) {
         </div>
         <div class="hp-row">${hearts}</div>
         <div class="card-row">${cards || `<span class="pill">无手牌</span>`}</div>
-        ${equipment ? `<div class="meta-row">${equipment}</div>` : ""}
+        ${extraPills ? `<div class="meta-row status-meta-row">${extraPills}</div>` : ""}
         <p class="skill-text">${role.skill}</p>
       </div>
     </article>
@@ -855,8 +870,10 @@ function commonsPhoto(file) {
 function initGame(options = {}) {
   turnSerial += 1;
   chainQueue = [];
+  aiTurnContext = null;
   clearCountdown();
   clearAutoEnd();
+  clearArenaFx();
   hideEndModal();
   unlockAudio();
   startMusic();
@@ -899,6 +916,12 @@ function initGame(options = {}) {
     yaoBlockDrawn: false,
     lowHpTriggered: false,
     tacticBonusUsed: false,
+    fastbreakBonusUsed: false,
+    points: 0,
+    eliminations: 0,
+    blocks: 0,
+    hotStreak: 0,
+    suspicion: identities[index] === "核心" ? -100 : 0,
   }));
   state.deck = buildDeck();
   state.discard = [];
@@ -974,6 +997,7 @@ function drawCards(player, count, announce = true) {
   }
   if (!announce || !drawn) return;
   log(`${player.role.cn} 摸了 ${drawn} 张牌。`);
+  spawnFloatText(player, `+${drawn} 牌`, "draw");
   playSound("draw");
 }
 
@@ -981,6 +1005,7 @@ function startTurn() {
   if (state.gameOver) return;
   turnSerial += 1;
   chainQueue = [];
+  aiTurnContext = null;
   clearCountdown();
   clearAutoEnd();
   const player = currentPlayer();
@@ -990,20 +1015,24 @@ function startTurn() {
   state.awaitingTarget = null;
   state.selectedCardIndex = null;
   state.pendingResponse = null;
-  player.offenseLocked = false;
+  // 注意：offenseLocked（战术犯规）在目标自己的回合持续生效，在回合结束 advanceTurn 时清除。
   player.extraOffenseUsed = false;
   player.tacticBonusUsed = false;
+  player.fastbreakBonusUsed = false;
   // 挡拆只在打出的这一回合内生效，未使用的距离加成不带到下回合。
   player.screenTurns = 0;
   tickClock();
   render();
-  log(`轮到 ${player.role.cn}。`);
+  log(`轮到 ${player.role.cn}${player.offenseLocked ? "（受战术犯规限制，本回合无法使用进攻牌）" : ""}。`);
   drawCards(player, 2);
   state.phase = "play";
   render();
   if (player.ai) {
     aiActionTimer = window.setTimeout(() => aiTurn(player), aiSpeedProfile().actionDelay);
   } else {
+    if (player.offenseLocked && isLocalPlayer(player)) {
+      showTip("你受到战术犯规影响，本回合无法使用进攻牌！", 3200);
+    }
     startCountdown(45, "出牌", () => {
       showTip("进攻时间到，自动结束本回合。");
       if (isAuthoritativeClient() && currentPlayer() === player && state.phase === "play") nextTurn();
@@ -1057,6 +1086,12 @@ function advanceTurn() {
   }
   clearCountdown();
   clearAutoEnd();
+  aiTurnContext = null;
+  const endingPlayer = currentPlayer();
+  if (endingPlayer) {
+    endingPlayer.offenseLocked = false;
+    endingPlayer.screenTurns = 0;
+  }
   const next = nextAliveIndex(state.current);
   if (!state.players[next]?.alive) {
     finishGame("场上已无存活球员，比赛结束。");
@@ -1139,6 +1174,7 @@ function render() {
   renderChat();
   renderTargetHint();
   renderResponsePanel();
+  renderDiscardPanel();
   renderTipoff();
   renderEndModal();
   publishGameState();
@@ -1176,6 +1212,10 @@ function renderScoreboard() {
   const seconds = state.clock % 60;
   qs("#clockLabel").textContent = `${minutes}:${String(seconds).padStart(2, "0")}`;
   qs("#phaseLabel").textContent = phaseLabel();
+  const deckEl = qs("#deckCountLabel");
+  if (deckEl) deckEl.textContent = `牌堆 ${state.deck.length}`;
+  const clutchEl = qs("#clutchBadge");
+  if (clutchEl) clutchEl.classList.toggle("active", Boolean(state.suddenDeath));
   qs("#turnTimerLabel").textContent = state.countdownLabel ? `${state.countdownLabel} ${state.countdownLeft}` : "";
   qs("#soundToggle").textContent = state.sound ? "♪" : "×";
   qs("#settingsBtn").textContent = ({ portrait: "◉", classic: "◐", photo: "◍" })[state.avatarStyle] || "◉";
@@ -1216,23 +1256,36 @@ function phaseLabel() {
   return "开球";
 }
 
+function formatRank(rank) {
+  return ({ 1: "A", 11: "J", 12: "Q", 13: "K" })[rank] || String(rank);
+}
+
 function renderPlayers() {
   const grid = qs("#playerGrid");
-  grid.className = `player-grid count-${state.players.length}`;
+  const localIdx = localPlayerIndex();
+  const local = state.players[localIdx];
+  const selectingTarget = Boolean(state.awaitingTarget);
+  grid.className = `player-grid count-${state.players.length}${selectingTarget ? " selecting-target" : ""}`;
   grid.innerHTML = state.players.map((player, index) => {
     const targetable = isTargetable(index);
-    const identityVisible = player.revealed || !player.alive || player.identity === "核心" || index === localPlayerIndex();
+    const identityVisible = player.revealed || !player.alive || player.identity === "核心" || index === localIdx;
     const displaySeat = displaySeatFor(index);
+    const dist = index !== localIdx && local?.alive && player.alive ? tableDistance(local, player) : 0;
+    const identityClass = identityVisible ? `identity-${({ 核心: "core", 队友: "ally", 挑战者: "rebel", 独狼: "lone" })[player.identity] || "core"}` : "hidden";
     return `
-      <button class="player-seat ${displaySeat} ${index === localPlayerIndex() ? "local-seat" : ""} ${index === state.current ? "active-turn" : ""} ${targetable ? "targetable" : ""} ${player.alive ? "" : "eliminated"}"
+      <button class="player-seat ${displaySeat} ${index === localIdx ? "local-seat" : ""} ${index === state.current ? "active-turn" : ""} ${targetable ? "targetable" : ""} ${selectingTarget && !targetable && index !== localIdx ? "out-of-range" : ""} ${player.alive ? "" : "eliminated"}"
         type="button" data-player="${index}" ${targetable ? "" : "tabindex='-1'"} style="--seat:${index}">
-        <span class="identity-badge ${identityVisible ? "" : "hidden"}">${identityVisible ? player.identity : "隐藏"}</span>
+        ${dist ? `<span class="seat-dist-badge ${targetable ? "in-range" : ""}" title="与你的座位距离">距${dist}</span>` : ""}
+        <span class="identity-badge ${identityClass}">${identityVisible ? player.identity : "隐藏"}</span>
         ${renderPlayerCard(player)}
       </button>
     `;
   }).join("") + `<div class="player-seat center"></div>`;
   qsa("[data-player]").forEach((el) => {
-    el.addEventListener("click", () => chooseTarget(Number(el.dataset.player)));
+    el.addEventListener("click", (event) => {
+      event.stopPropagation();
+      chooseTarget(Number(el.dataset.player));
+    });
   });
 }
 
@@ -1261,9 +1314,10 @@ function renderHand() {
     const reason = cardBlockReason(user, card);
     const discardKey = `hand:${card.uid}`;
     const disabled = discardMode ? false : Boolean(reason);
+    const suitClass = card.colorName === "red" ? "suit-red" : "suit-black";
     return `
-      <button class="action-card card-${card.id} kind-${cardKindClass(card)} ${state.selectedCardIndex === index ? "selected-card" : ""} ${disabled ? "disabled" : ""} ${discardMode ? "discard-selectable" : ""} ${selectedDiscard.includes(discardKey) ? "discard-selected" : ""}" type="button" draggable="true" data-card="${index}" data-card-id="${card.id}" data-card-type="${card.type}" data-discard-key="${discardKey}" title="${discardMode ? "点击选择弃置" : reason || card.desc}" style="--card-color:${card.color}">
-        <span class="card-type">${card.type} · ${card.suit}${card.rank}</span>
+      <button class="action-card card-${card.id} kind-${cardKindClass(card)} ${state.selectedCardIndex === index ? "selected-card" : ""} ${disabled ? "disabled" : "playable"} ${discardMode ? "discard-selectable" : ""} ${selectedDiscard.includes(discardKey) ? "discard-selected" : ""}" type="button" draggable="true" data-card="${index}" data-card-id="${card.id}" data-card-type="${card.type}" data-discard-key="${discardKey}" title="${discardMode ? "点击选择弃置" : reason || card.desc}" style="--card-color:${card.color}">
+        <span class="card-type"><span>${card.type}</span><span class="card-suit ${suitClass}">${card.suit}${formatRank(card.rank)}</span></span>
         <div class="card-title">${card.name}</div>
         <div class="card-art">${card.icon}</div>
         <p class="card-desc">${card.desc}</p>
@@ -1417,6 +1471,25 @@ function renderEndModal() {
     return;
   }
   qs("#endSummary").textContent = state.finishMessage || "比赛结束。";
+  const boxEl = qs("#endBoxScore");
+  if (boxEl) {
+    const rows = [...state.players]
+      .sort((a, b) => (b.points || 0) - (a.points || 0) || (b.eliminations || 0) - (a.eliminations || 0))
+      .map((player) => {
+        const isMe = player === localPlayer();
+        return `
+          <div class="box-row ${isMe ? "is-me" : ""} ${player.alive ? "" : "is-out"}">
+            <span class="box-player"><i class="box-dot" style="background:${player.role.color}"></i>${escapeHtml(player.role.cn)}${isMe ? " (你)" : ""}</span>
+            <span class="box-id">${escapeHtml(player.identity)}</span>
+            <span class="box-stat">${player.points || 0}分</span>
+            <span class="box-stat">${player.eliminations || 0}淘汰</span>
+            <span class="box-stat">${player.blocks || 0}防</span>
+            <span class="box-status">${player.alive ? "存活" : "离场"}</span>
+          </div>
+        `;
+      }).join("");
+    boxEl.innerHTML = rows ? `<div class="box-score-list">${rows}</div>` : "";
+  }
   const locked = state.playMode === "lan" && state.roomCode && !roomHost;
   qs("#rematchBtn").disabled = locked;
   qs("#randomStartBtn").disabled = locked;
@@ -1438,14 +1511,18 @@ function renderResponsePanel() {
   const target = state.players[pending.playerIndex];
   const source = state.players[pending.sourceIndex];
   const allowedNames = pending.allowed.map((id) => cardCatalog[id].name).join(" / ");
+  const remain = Math.max(1, pending.need - pending.used);
+  const extraHint = pending.blockCountsAsFull
+    ? `可用 1 张盖帽直接封盖，或还需 ${remain} 张防守。`
+    : `可用：${allowedNames}。还需要 ${remain} 张。`;
   panel.classList.add("active");
   panel.innerHTML = `
     <div class="response-copy">
       <strong>${target.role.cn} 需要响应 ${source.role.cn} 的 ${pending.card.name}</strong>
-      <span>可用：${allowedNames}。还需要 ${pending.need - pending.used} 张。</span>
+      <span>${extraHint}</span>
     </div>
     <div class="response-actions">
-      ${pending.allowed.map((id) => `<button type="button" data-response-card="${id}">${cardCatalog[id].name}</button>`).join("")}
+      ${pending.allowed.map((id) => `<button type="button" data-response-card="${id}" ${findCardIndex(target, [id]) === -1 ? "disabled" : ""}>${cardCatalog[id].name}</button>`).join("")}
       <button type="button" data-response-pass="1" data-response-label="不响应" data-countdown-scope="响应">${buttonWithCountdown("不响应", "响应")}</button>
     </div>
   `;
@@ -1464,31 +1541,15 @@ function renderDiscardPanel() {
     panel.innerHTML = "";
     return;
   }
-  const player = state.players[req.playerIndex];
-  const choices = discardableItems(player, req.includeEquipment);
-  const needed = Math.min(req.count, choices.length);
-  const selected = req.selected || [];
+  const needed = discardRequestNeeded(req);
+  const selected = req.selected?.length || 0;
   panel.classList.add("active");
   panel.innerHTML = `
     <div class="discard-copy">
-      <strong>请选择弃牌</strong>
-      <span>${req.reason} 已选 ${selected.length}/${needed}。</span>
-    </div>
-    <div class="discard-choices">
-      ${choices.map((item) => `
-        <button class="discard-choice ${selected.includes(item.key) ? "selected" : ""}" type="button" data-discard-key="${item.key}">
-          ${item.label}
-        </button>
-      `).join("") || "<span class='pill'>没有可弃置的牌</span>"}
-    </div>
-    <div class="discard-actions">
-      <button type="button" data-confirm-discard="1" ${selected.length < needed ? "disabled" : ""}>确认弃置</button>
+      <strong>请选择弃置 ${needed} 张牌（已选 ${selected}/${needed}）</strong>
+      <span>${escapeHtml(req.reason)} 点击下方手牌${req.includeEquipment ? "或装备" : ""}后点「确认弃置」。</span>
     </div>
   `;
-  qsa("[data-discard-key]").forEach((button) => {
-    button.addEventListener("click", () => toggleDiscardChoice(button.dataset.discardKey));
-  });
-  qs("[data-confirm-discard]")?.addEventListener("click", confirmDiscardRequest);
 }
 
 function discardRequestNeeded(req = state.discardRequest) {
@@ -1610,7 +1671,6 @@ function cardBlockReason(player, card) {
   }
   if (currentPlayer() !== player) return "还没轮到你。";
   if (state.phase !== "play") return "当前不是出牌阶段。";
-  if (state.awaitingTarget) return "请先选择上一张牌的目标。";
   if (card.reactive) return `${card.name} 是响应牌，只能在被进攻或被战术指定时使用。`;
   if (card.offensive && player.offenseLocked) return "你被战术犯规，本回合不能使用进攻牌。";
   if (card.offensive && !canUseOffensive(player)) return "本回合已使用过进攻牌。";
@@ -1647,6 +1707,8 @@ function selectCard(index) {
     respondWithCard(card.id, index);
     return;
   }
+  // 允许在选目标状态下直接点另一张合法手牌无缝切换。
+  state.awaitingTarget = null;
   state.selectedCardIndex = null;
   if (card.target === "none" || card.target === "self") {
     const targetIndex = card.target === "self" ? localPlayerIndex() : null;
@@ -1658,7 +1720,7 @@ function selectCard(index) {
   } else {
     state.selectedCardIndex = index;
     state.awaitingTarget = { playerIndex: localPlayerIndex(), card, cardIndex: index };
-    showTip(`请选择 ${card.name} 的目标。`);
+    showTip(`请选择 ${card.name} 的目标（点球场空白或再点此牌取消）。`);
     render();
   }
 }
@@ -1713,19 +1775,17 @@ function attackRange(player, card) {
   if (player.role.id === "curry" && card.id === "three") range += 2;
   if (player.role.id === "yi" && card.id === "three") range += 1;
   if (player.role.id === "guo" && card.id === "breakthrough") range += 1;
+  if (player.role.id === "iverson" && card.id === "breakthrough") range += 1;
   if (player.role.id === "tatum" && player.hand.length < player.hp && card.id === "breakthrough") range += 1;
   if (player.screenTurns > 0 && card.offensive) return 99;
   return range;
 }
 
-function defenseDistanceBonus(player) {
-  return player.equipment.sleeve ? 1 : 0;
-}
-
 function isInCardRange(player, target, card) {
+  if (card.ignoreRange) return true;
   if (!card.offensive && !card.hostile && !["steal", "double", "foul"].includes(card.id)) return true;
   const base = card.offensive ? attackRange(player, card) : 1 + (player.equipment.shoes ? 1 : 0);
-  return tableDistance(player, target) <= base + defenseDistanceBonus(target);
+  return tableDistance(player, target) <= base;
 }
 
 function chooseTarget(targetIndex) {
@@ -1757,9 +1817,29 @@ function targetBlockReason(targetIndex) {
   if (card.target === "enemy" && !isInCardRange(player, target, card)) {
     const distance = tableDistance(player, target);
     const range = card.offensive ? attackRange(player, card) : 1 + (player.equipment.shoes ? 1 : 0);
-    return `距离不够：当前距离 ${distance}，${card.name} 可达 ${range}${target.equipment.sleeve ? "，目标护臂让防守距离更远" : ""}。`;
+    return `距离不够：当前距离 ${distance}，${card.name} 可达 ${range}（可用球鞋或挡拆延伸距离）。`;
   }
   return "这个目标不符合当前牌的使用条件。";
+}
+
+function recordBehavior(actor, target, kind) {
+  if (!actor || !target || actor === target) return;
+  if (actor.identity === "核心") return;
+  const targetIsCoreCamp = target.identity === "核心" || (target.revealed && target.identity === "队友") || (target.suspicion || 0) <= -24;
+  const targetIsRebelCamp = (target.revealed && (target.identity === "挑战者" || target.identity === "独狼")) || (target.suspicion || 0) >= 24;
+  let delta = 0;
+  if (kind === "hostile") {
+    if (target.identity === "核心") delta = 38;
+    else if (targetIsCoreCamp) delta = 22;
+    else if (targetIsRebelCamp) delta = -26;
+  } else if (kind === "support") {
+    if (target.identity === "核心") delta = -42;
+    else if (targetIsCoreCamp) delta = -24;
+    else if (targetIsRebelCamp) delta = 28;
+  }
+  if (delta) {
+    actor.suspicion = Math.max(-100, Math.min(100, (actor.suspicion || 0) + delta));
+  }
 }
 
 function playCard(player, card, targetIndex, cardIndex = player.hand.findIndex((c) => c.uid === card.uid)) {
@@ -1773,13 +1853,25 @@ function playCard(player, card, targetIndex, cardIndex = player.hand.findIndex((
   const [used] = player.hand.splice(cardIndex, 1);
   if (used && !card.equip) state.discard.push(used);
   if (card.offensive) {
-    if (state.offensiveUsed) player.extraOffenseUsed = true;
+    if (state.offensiveUsed) {
+      player.extraOffenseUsed = true;
+      if (player.role.id === "kobe") triggerSkillBanner(player, "曼巴强投", "额外出手");
+    }
     state.offensiveUsed = true;
     if (player.screenTurns > 0) player.screenTurns -= 1;
   }
   const targetPlayer = targetIndex === null || targetIndex === undefined ? null : state.players[targetIndex];
+  if (targetPlayer && targetPlayer !== player) {
+    if (card.offensive || card.hostile || ["steal", "double", "foul"].includes(card.id)) {
+      recordBehavior(player, targetPlayer, "hostile");
+    } else if (card.id === "assist" || card.id === "momentum") {
+      recordBehavior(player, targetPlayer, "support");
+    }
+  }
   log(`${player.role.cn} 使用 ${card.name}${targetPlayer ? `，目标 ${targetPlayer.role.cn}` : ""}。`);
   animateBallTo(player, targetIndex);
+  animateTrajectory(player, targetIndex, card);
+  showPlayedCardStage(player, card, targetPlayer);
   playSound(soundForCard(card));
 
   if (card.id === "breakthrough" || card.id === "three") resolveAttack(player, state.players[targetIndex], card);
@@ -1797,17 +1889,45 @@ function playCard(player, card, targetIndex, cardIndex = player.hand.findIndex((
   if (player.role.id === "doncic" && card.tactic && !player.tacticBonusUsed) {
     player.tacticBonusUsed = true;
     drawCards(player, 1);
+    triggerSkillBanner(player, "节奏大师", "+1 牌");
     log("东契奇发动节奏大师。");
   }
   if (player.role.id === "nash" && card.id === "assist") {
     drawCards(player, 1);
+    triggerSkillBanner(player, "太阳快传", "+1 牌");
     log("纳什发动太阳快传。");
   }
   checkWin();
   render();
-  if (!player.ai && !state.gameOver && !state.pendingResponse && currentPlayer() === player && state.phase === "play") {
+  if (!player.ai && !state.gameOver && !state.pendingResponse && !state.discardRequest && currentPlayer() === player && state.phase === "play") {
     if (isLocalPlayer(player)) maybeAutoEndUserTurn();
     else maybeAutoEndHumanTurn(player);
+  }
+}
+
+function handleAttackDefended(attacker, target, card, usedCards = []) {
+  target.blocks = (target.blocks || 0) + 1;
+  attacker.hotStreak = 0;
+  if (attacker.role.id === "curry" && card.id === "three") {
+    drawCards(attacker, 1);
+    triggerSkillBanner(attacker, "无球引力", "+1 牌");
+    log("库里发动无球引力，摸 1 张牌。");
+  }
+  if (attacker.role.id === "shai" && target.alive) {
+    triggerSkillBanner(attacker, "丝滑变向", "令目标弃牌");
+    log("亚历山大发动丝滑变向。");
+    discardFrom(target, 1, "亚历山大丝滑变向：请选择弃置 1 张牌。");
+  }
+  if (attacker.role.id === "wang" && card.id === "three" && target.alive) {
+    triggerSkillBanner(attacker, "内外摇摆", "令目标弃牌");
+    log("王治郅发动内外摇摆。");
+    discardFrom(target, 1, "王治郅内外摇摆：请选择弃置 1 张牌。");
+  }
+  if (target.role.id === "yao" && !target.yaoBlockDrawn && usedCards.includes("block")) {
+    target.yaoBlockDrawn = true;
+    drawCards(target, 1);
+    triggerSkillBanner(target, "长城护框", "+1 牌");
+    log("姚明发动长城护框，摸 1 张牌。");
   }
 }
 
@@ -1821,11 +1941,13 @@ function resolveAttack(attacker, target, card) {
   if (autoGuard) {
     target.autoGuardUsed = true;
     log(`${target.role.cn} 发动遮天蔽日，自动防守。`);
+    triggerSkillBanner(target, "遮天蔽日", "自动封盖");
+    spawnFloatText(target, "自动防守!", "block");
     playSound("block");
-    if (card.id === "three" || attacker.role.id === "curry") drawCards(attacker, 1);
+    handleAttackDefended(attacker, target, card, []);
     return;
   }
-  const need = attackResponseNeed(attacker, target, card);
+  const { need, blockCountsAsFull } = attackResponseProfile(attacker, target, card);
   startResponse({
     type: "attack",
     sourceIndex: state.players.indexOf(attacker),
@@ -1833,52 +1955,67 @@ function resolveAttack(attacker, target, card) {
     card,
     allowed: ["defense", "block"],
     need,
-    onSuccess: () => {
+    blockCountsAsFull,
+    onSuccess: (usedCards = []) => {
       log(`${target.role.cn} 完成防守，化解 ${card.name}。`);
+      spawnFloatText(target, usedCards.includes("block") ? "盖帽封杀!" : "防守成功", "block");
       playSound("block");
-      if (card.id === "three" || attacker.role.id === "curry") drawCards(attacker, 1);
-      if (target.role.id === "shai") discardFrom(attacker, 1, "亚历山大丝滑变向：请选择弃置 1 张牌。");
-      if (target.role.id === "yao" && !target.yaoBlockDrawn) {
-        target.yaoBlockDrawn = true;
-        drawCards(target, 1);
-        log("姚明发动长城护框。");
-      }
+      handleAttackDefended(attacker, target, card, usedCards);
     },
     onFail: () => completeAttack(attacker, target, card),
   });
 }
 
-function attackResponseNeed(attacker, target, card) {
-  if (card.id !== "breakthrough") return 1;
-  if (attacker.role.id === "giannis" || attacker.role.id === "shaq") return 2;
-  return 1;
+function attackResponseProfile(attacker, target, card) {
+  if (card.id !== "breakthrough") return { need: 1, blockCountsAsFull: false };
+  const dist = tableDistance(attacker, target);
+  if (attacker.role.id === "shaq" && dist === 1) {
+    return { need: 2, blockCountsAsFull: false };
+  }
+  if (attacker.role.id === "iverson" && dist === 1) {
+    return { need: 2, blockCountsAsFull: true };
+  }
+  return { need: 1, blockCountsAsFull: false };
 }
 
 function completeAttack(attacker, target, card) {
-  damage(attacker, target, 1, card.id === "three" ? "三分命中" : "突破上篮");
-  if (!target.alive) return;
+  const dealt = damage(attacker, target, 1, card.id === "three" ? "三分命中" : "突破上篮");
+  if (dealt <= 0) {
+    attacker.hotStreak = 0;
+    return;
+  }
+  attacker.hotStreak = (attacker.hotStreak || 0) + 1;
+  if (attacker.role.id === "edwards" && card.fromFastbreak && !attacker.fastbreakBonusUsed) {
+    attacker.fastbreakBonusUsed = true;
+    drawCards(attacker, 1);
+    triggerSkillBanner(attacker, "起飞隔扣", "+1 牌");
+    log("爱德华兹发动起飞隔扣，摸 1 张牌。");
+  }
   if (attacker.role.id === "lebron" && card.id === "breakthrough") {
     drawCards(attacker, 1);
+    triggerSkillBanner(attacker, "王者推进", "+1 牌");
     log("勒布朗发动王者推进。");
-  }
-  if ((attacker.role.id === "giannis" || attacker.role.id === "shaq") && card.id === "breakthrough") {
-    discardFrom(target, 1, `${attacker.role.cn} 的禁区压制：请选择弃置 1 张牌。`);
-    log(`${attacker.role.cn} 发动禁区压制。`);
   }
   if (attacker.role.id === "jordan" && attacker.hp === 1) {
     drawCards(attacker, 1);
+    triggerSkillBanner(attacker, "最后一投", "+1 牌");
     log("乔丹发动最后一投。");
   }
-  if (attacker.role.id === "wang" && card.id === "three") {
-    discardFrom(target, 1, "王治郅的内外摇摆：请选择弃置 1 张牌。");
-    log("王治郅发动内外摇摆。");
+  if (!target.alive) return;
+  if (attacker.role.id === "giannis" && card.id === "breakthrough") {
+    triggerSkillBanner(attacker, "禁区碾压", "令目标弃牌");
+    log("字母哥发动禁区碾压。");
+    discardFrom(target, 1, "字母哥禁区碾压：请选择弃置 1 张牌。");
   }
 }
 
 function resolveAssist(player, target) {
   if (!target?.alive) return;
   drawCards(target, player.role.id === "jokic" ? 3 : 2);
-  if (player.role.id === "jokic") log("约基奇发动中轴策应。");
+  if (player.role.id === "jokic") {
+    triggerSkillBanner(player, "中轴策应", "额外 +1");
+    log("约基奇发动中轴策应。");
+  }
 }
 
 function resolveSteal(player, target) {
@@ -1886,25 +2023,53 @@ function resolveSteal(player, target) {
   startHostileTactic(player, target, cardCatalog.steal, () => {
     discardFrom(target, 1, `${player.role.cn} 抢断：请选择弃置 1 张牌。`, (discarded) => {
       if (!discarded) log(`${target.role.cn} 没有可抢断的牌。`);
+      else spawnFloatText(target, "被抢断 -1", "debuff");
       playSound("whistle");
       render();
     });
   });
 }
 
+function pickFastbreakTargets(player) {
+  const others = state.players.filter((p) => p.alive && p !== player);
+  if (!others.length) return [];
+  if (player.ai) {
+    return [...others]
+      .sort((a, b) => scoreAiTarget(player, b, cardCatalog.breakthrough) - scoreAiTarget(player, a, cardCatalog.breakthrough))
+      .slice(0, 2);
+  }
+  const idx = state.players.indexOf(player);
+  const clockwise = [];
+  for (let step = 1; step < state.players.length; step += 1) {
+    const candidate = state.players[(idx + step) % state.players.length];
+    if (candidate?.alive) clockwise.push(candidate);
+  }
+  if (player.identity === "队友" && clockwise.length > 2) {
+    const nonCore = clockwise.filter((p) => p.identity !== "核心");
+    if (nonCore.length >= 2) return nonCore.slice(0, 2);
+  }
+  return clockwise.slice(0, 2);
+}
+
 function resolveFastbreak(player) {
-  const targets = state.players.filter((p) => p.alive && p !== player).slice(0, 2);
+  player.fastbreakBonusUsed = false;
+  const targets = pickFastbreakTargets(player);
   const step = (index) => {
     if (index >= targets.length || state.gameOver || !player.alive) return;
     if (currentPlayer() !== player || state.phase !== "play") return;
     const target = targets[index];
     if (target?.alive) {
       log(`快攻冲向 ${target.role.cn}。`);
-      resolveAttack(player, target, { id: "breakthrough", ...cardCatalog.breakthrough });
-      if (player.role.id === "edwards" && index === 0) {
-        drawCards(player, 1);
-        log("爱德华兹发动起飞隔扣。");
-      }
+      animateBallTo(player, state.players.indexOf(target));
+      animateTrajectory(player, state.players.indexOf(target), cardCatalog.fastbreak);
+      recordBehavior(player, target, "hostile");
+      resolveAttack(player, target, {
+        id: "breakthrough",
+        ...cardCatalog.breakthrough,
+        name: "快攻突破",
+        ignoreRange: true,
+        fromFastbreak: true,
+      });
       render();
     }
     const cont = () => step(index + 1);
@@ -1927,7 +2092,11 @@ function resolvePenalty(player) {
   const judged = judge("罚球");
   if (judged.colorName === "red") {
     heal(player, 1);
-    if (player.role.id === "yi") drawCards(player, 1);
+    if (player.role.id === "yi") {
+      drawCards(player, 1);
+      triggerSkillBanner(player, "空间四号位", "+1 牌");
+      log("易建联发动空间四号位，额外摸 1 张。");
+    }
   } else {
     drawCards(player, 1);
   }
@@ -1935,13 +2104,15 @@ function resolvePenalty(player) {
 
 function resolveScreen(player) {
   player.screenTurns = 1;
-  log(`${player.role.cn} 完成挡拆，下一次进攻距离无限。`);
+  spawnFloatText(player, "🎯 挡拆无限距", "buff");
+  log(`${player.role.cn} 完成挡拆，本回合下一次进攻距离无限。`);
 }
 
 function resolveFoul(player, target) {
   startHostileTactic(player, target, cardCatalog.foul, () => {
     target.offenseLocked = true;
-    log(`${target.role.cn} 被战术犯规，本回合不能使用进攻牌。`);
+    spawnFloatText(target, "🔒 下回合禁攻", "debuff");
+    log(`${target.role.cn} 被战术犯规，下个回合不能使用进攻牌。`);
     playSound("whistle");
   });
 }
@@ -1965,9 +2136,18 @@ function startHostileTactic(player, target, card, onResolve) {
     card,
     allowed: ["block", "challenge"],
     need: 1,
-    onSuccess: () => {
+    blockCountsAsFull: false,
+    onSuccess: (usedCards = []) => {
+      target.blocks = (target.blocks || 0) + 1;
       log(`${target.role.cn} 抵消了 ${card.name}。`);
+      spawnFloatText(target, usedCards.includes("challenge") ? "教练挑战成功!" : "盖帽抵消!", "block");
       playSound("block");
+      if (target.role.id === "yao" && !target.yaoBlockDrawn && usedCards.includes("block")) {
+        target.yaoBlockDrawn = true;
+        drawCards(target, 1);
+        triggerSkillBanner(target, "长城护框", "+1 牌");
+        log("姚明发动长城护框，摸 1 张牌。");
+      }
     },
     onFail: onResolve,
   });
@@ -1976,6 +2156,7 @@ function startHostileTactic(player, target, card, onResolve) {
 function equipCard(player, card) {
   if (player.equipment[card.equip]) state.discard.push(player.equipment[card.equip]);
   player.equipment[card.equip] = card;
+  spawnFloatText(player, `${equipIcons[card.equip] || ""} 装备${card.name}`, "buff");
   log(`${player.role.cn} 装备了 ${card.name}。`);
 }
 
@@ -1983,9 +2164,16 @@ function judge(reason) {
   const card = drawOne();
   if (!card) return { colorName: "black", suit: "♠", rank: 1, name: "空牌" };
   state.discard.push(card);
-  log(`${reason} 判定：${card.name} ${card.suit}${card.rank}，${card.colorName === "red" ? "红色" : "黑色"}。`);
+  log(`${reason} 判定：${card.name} ${card.suit}${formatRank(card.rank)}，${card.colorName === "red" ? "红色" : "黑色"}。`);
+  showJudgeStage(reason, card);
   playSound(card.colorName === "red" ? "swish" : "whistle");
   return card;
+}
+
+function canCompleteResponse(player, config) {
+  if (!player) return false;
+  if (config.blockCountsAsFull && findCardIndex(player, ["block"]) !== -1) return true;
+  return countCards(player, config.allowed) >= config.need;
 }
 
 function startResponse(config) {
@@ -1995,26 +2183,35 @@ function startResponse(config) {
   }
   const target = state.players[config.playerIndex];
   if (!target?.alive) return config.onFail?.();
-  const availableResponses = countCards(target, config.allowed);
-  const aiCanRespond = target.ai && availableResponses >= config.need;
+  const canRespond = canCompleteResponse(target, config);
   if (target.ai) {
-    if (aiCanRespond) {
-      for (let i = 0; i < config.need; i += 1) {
-        const index = findCardIndex(target, config.allowed);
-        if (index === -1) return config.onFail?.();
-        const card = discardCard(target, index);
+    if (canRespond) {
+      const usedCards = [];
+      if (config.blockCountsAsFull && findCardIndex(target, ["block"]) !== -1) {
+        const idx = findCardIndex(target, ["block"]);
+        const card = discardCard(target, idx);
+        usedCards.push(card.id);
         log(`${target.role.cn} 响应 ${card.name}。`);
+      } else {
+        for (let i = 0; i < config.need; i += 1) {
+          const index = findCardIndex(target, config.allowed);
+          if (index === -1) return config.onFail?.();
+          const card = discardCard(target, index);
+          usedCards.push(card.id);
+          log(`${target.role.cn} 响应 ${card.name}。`);
+        }
       }
-      return config.onSuccess?.();
+      return config.onSuccess?.(usedCards);
     }
     return config.onFail?.();
   }
-  if (!availableResponses) {
+  if (!canRespond) {
     const allowedNames = config.allowed.map((id) => cardCatalog[id].name).join(" / ");
-    showTip(`手上没有 ${allowedNames}，快速跳过响应。`);
+    const lackText = config.need > 1 ? `需要 ${config.need} 张响应牌，手上不足，快速跳过。` : `手上没有 ${allowedNames}，快速跳过响应。`;
+    showTip(lackText);
     clearAutoEnd();
     // 先占住响应位，避免 AI 在结算完成前继续出牌，并和稍后的强制结束回合叠在一起。
-    state.pendingResponse = { ...config, used: 0, autoPass: true };
+    state.pendingResponse = { ...config, used: 0, usedCards: [], autoPass: true };
     render();
     autoEndTimer = window.setTimeout(() => {
       const pending = state.pendingResponse;
@@ -2027,7 +2224,7 @@ function startResponse(config) {
     }, 650);
     return;
   }
-  state.pendingResponse = { ...config, used: 0 };
+  state.pendingResponse = { ...config, used: 0, usedCards: [] };
   render();
   startCountdown(12, "响应", () => {
     showTip("响应时间到，自动放弃响应。");
@@ -2059,13 +2256,19 @@ function respondWithCardForPlayer(playerIndex, cardId, explicitIndex = null) {
   }
   clearAutoEnd();
   const card = discardCard(player, index);
-  pending.used += 1;
+  pending.usedCards = [...(pending.usedCards || []), card.id];
+  if (pending.blockCountsAsFull && card.id === "block") {
+    pending.used = pending.need;
+  } else {
+    pending.used += 1;
+  }
   log(`${player.role.cn} 响应 ${card.name}。`);
   if (pending.used >= pending.need) {
     clearCountdown();
     const onSuccess = pending.onSuccess;
+    const usedCards = pending.usedCards;
     state.pendingResponse = null;
-    onSuccess?.();
+    onSuccess?.(usedCards);
     checkWin();
     render();
     flushChain();
@@ -2106,38 +2309,46 @@ function heal(player, amount) {
   const before = player.hp;
   player.hp = Math.min(player.maxHp, player.hp + amount);
   if (player.hp > before) {
-    log(`${player.role.cn} 回复 ${player.hp - before} 点体能。`);
+    const gain = player.hp - before;
+    log(`${player.role.cn} 回复 ${gain} 点体能。`);
+    spawnFloatText(player, `+${gain} 体能`, "heal");
     playSound("swish");
   }
 }
 
 function damage(source, target, amount, reason) {
-  if (!target?.alive) return;
+  if (!target?.alive) return 0;
   let finalAmount = amount;
-  if (!state.suddenDeath && target.equipment.sleeve && !target.sleeveUsed) {
+  if (!state.suddenDeath && target.equipment.sleeve && !target.sleeveUsed && finalAmount > 0) {
     target.sleeveUsed = true;
     finalAmount = Math.max(0, finalAmount - 1);
     log(`${target.role.cn} 的护臂吸收了伤害。`);
+    spawnFloatText(target, "🛡️ 护臂减伤", "block");
     playSound("sleeve");
   }
-  if (!state.suddenDeath && target.role.id === "duncan" && !target.fundamentalsUsed) {
+  if (!state.suddenDeath && target.role.id === "duncan" && !target.fundamentalsUsed && finalAmount > 0) {
     target.fundamentalsUsed = true;
     finalAmount = Math.max(0, finalAmount - 1);
+    triggerSkillBanner(target, "基本功", "伤害 -1");
     log("邓肯发动基本功，减少 1 点伤害。");
   }
-  if (finalAmount <= 0) return;
+  if (finalAmount <= 0) return 0;
   target.hp -= finalAmount;
   log(`${reason}！${target.role.cn} 失去 ${finalAmount} 点体能。`);
   const secondKobeShot = source?.role?.id === "kobe" && source.extraOffenseUsed && (reason === "突破上篮" || reason === "三分命中");
-  if (!secondKobeShot) addScore(source, reason.includes("三分") ? 3 : 2);
+  const pts = reason.includes("三分") ? 3 : 2;
+  if (!secondKobeShot) addScore(source, pts);
   flashSeat(target);
+  spawnFloatText(target, `-${finalAmount} 体能`, "damage");
   playSound(reason.includes("三分") ? "swish" : "hit");
   if (target.role.id === "brunson" && target.hp === 1 && !target.lowHpTriggered) {
     target.lowHpTriggered = true;
     drawCards(target, 2);
+    triggerSkillBanner(target, "低位控卫", "+2 牌");
     log("布伦森发动低位控卫。");
   }
   if (target.hp <= 0) attemptRescue(source, target);
+  return finalAmount;
 }
 
 function sameCamp(a, b) {
@@ -2158,6 +2369,7 @@ function attemptRescue(source, target) {
     delete target.equipment.ring;
     target.hp = 1;
     log(`${target.role.cn} 的冠军戒指生效，自动回到 1 点体能。`);
+    spawnFloatText(target, "💍 戒指救命!", "heal");
     playSound("ring");
     return;
   }
@@ -2166,6 +2378,7 @@ function attemptRescue(source, target) {
     discardCard(target, selfTimeout);
     target.hp = 1;
     log(`${target.role.cn} 用暂停自救，回到 1 点体能。`);
+    spawnFloatText(target, "⏱️ 暂停自救", "heal");
     playSound("whistle");
     return;
   }
@@ -2174,7 +2387,9 @@ function attemptRescue(source, target) {
   if (savior) {
     discardCard(savior, findCardIndex(savior, ["timeout"]));
     target.hp = 1;
+    recordBehavior(savior, target, "support");
     log(`${savior.role.cn} 请求暂停，救回 ${target.role.cn}。`);
+    spawnFloatText(target, `⏱️ ${savior.role.cn} 救场`, "heal");
     if (isLocalPlayer(savior)) showTip(`你的暂停已用于救回 ${target.role.cn}。`);
     playSound("whistle");
     return;
@@ -2186,8 +2401,10 @@ function eliminate(source, target) {
   target.alive = false;
   target.revealed = true;
   target.hp = 0;
+  if (source && source !== target) source.eliminations = (source.eliminations || 0) + 1;
   target.hand.splice(0).forEach((card) => state.discard.push(card));
   discardAllEquipment(target);
+  spawnFloatText(target, `离场 · ${target.identity}`, "ko");
   log(`${target.role.cn} 离场，身份是 ${target.identity}。`);
   playSound("death");
   if (target.identity === "挑战者" && source?.alive) {
@@ -2234,6 +2451,7 @@ function finishGame(message) {
   state.pendingResponse = null;
   state.discardRequest = null;
   chainQueue = [];
+  aiTurnContext = null;
   turnSerial += 1;
   clearCountdown();
   clearAutoEnd();
@@ -2245,9 +2463,10 @@ function finishGame(message) {
 }
 
 function addScore(player, points) {
-  if (!player) return;
-  if (player.ai) state.awayScore += points;
-  else state.homeScore += points;
+  if (!player || !points) return;
+  player.points = (player.points || 0) + points;
+  if (player.identity === "核心" || player.identity === "队友") state.homeScore += points;
+  else state.awayScore += points;
 }
 
 function discardCard(player, index) {
@@ -2444,18 +2663,26 @@ function aiTurn(player) {
   if (state.aiSpeed === "broadcast") {
     log(`${player.role.cn} 观察局势：${aiPlanSummary(player)}。`);
   }
+  aiTurnContext = { serial: turnSerial, player, actionCount: 0, maxActions };
   runAiAction(player, 0, maxActions);
 }
 
 function runAiAction(player, actionCount, maxActions) {
   if (state.gameOver || currentPlayer() !== player || state.phase !== "play") return;
   if (state.pendingResponse || state.discardRequest) return;
-  if (actionCount >= maxActions) return scheduleAiEndTurn();
+  if (actionCount >= maxActions) {
+    aiTurnContext = null;
+    return scheduleAiEndTurn();
+  }
   const action = chooseAiAction(player, actionCount);
-  if (!action) return scheduleAiEndTurn();
+  if (!action) {
+    aiTurnContext = null;
+    return scheduleAiEndTurn();
+  }
   if (state.aiSpeed === "broadcast") {
     log(`${player.role.cn} 决策：${action.reason}`);
   }
+  aiTurnContext = { serial: turnSerial, player, actionCount: actionCount + 1, maxActions };
   playCard(player, action.card, action.targetIndex, action.index);
   if (state.gameOver || state.pendingResponse || state.discardRequest) return;
   aiActionTimer = window.setTimeout(() => runAiAction(player, actionCount + 1, maxActions), aiSpeedProfile().actionDelay);
@@ -2483,6 +2710,17 @@ function flushChain() {
   if (state.gameOver || state.pendingResponse || state.discardRequest || chainQueue.length) return;
   if (state.phase !== "play" || !currentPlayer()?.ai) return;
   const serial = turnSerial;
+  const ctx = aiTurnContext;
+  if (ctx && ctx.serial === serial && ctx.player === currentPlayer() && ctx.actionCount < ctx.maxActions) {
+    aiActionTimer = window.setTimeout(() => {
+      if (serial !== turnSerial || chainQueue.length) return;
+      if (state.gameOver || state.pendingResponse || state.discardRequest) return;
+      if (state.phase === "play" && currentPlayer() === ctx.player) {
+        runAiAction(ctx.player, ctx.actionCount, ctx.maxActions);
+      }
+    }, aiSpeedProfile().responseDelay);
+    return;
+  }
   window.setTimeout(() => {
     if (serial !== turnSerial || chainQueue.length) return;
     if (state.gameOver || state.pendingResponse || state.discardRequest) return;
@@ -2579,20 +2817,21 @@ function scoreAiAction(player, action) {
   const { card, targetIndex } = action;
   const target = targetIndex === null || targetIndex === undefined ? null : state.players[targetIndex];
   let score = 0;
-  if (card.id === "timeout") score += player.hp <= 1 ? 125 : 72 - player.hp * 8;
-  if (card.id === "penalty") score += player.hp < player.maxHp ? 64 : 24;
-  if (card.equip) score += ({ ring: 78, sleeve: 66, shoes: 54, board: 48 })[card.equip] || 40;
-  if (card.id === "screen") score += 42 + (player.hand.some((item) => item.id === "breakthrough" || item.id === "three") ? 24 : 0);
-  if (card.id === "assist") score += 36 + (target ? scoreSupportTarget(player, target) : 0);
-  if (card.id === "momentum") score += 34 + (target ? scoreSupportTarget(player, target) * 0.7 : 0);
-  if (card.id === "breakthrough") score += 56 + scoreAiTarget(player, target, card);
-  if (card.id === "three") score += 52 + scoreAiTarget(player, target, card) + (player.role.id === "curry" || player.role.id === "yi" ? 12 : 0);
-  if (card.id === "steal") score += 45 + scoreAiTarget(player, target, card) + ((target?.hand.length || 0) + Object.keys(target?.equipment || {}).length) * 5;
+  if (card.id === "timeout") score += player.hp <= 1 ? 132 : 76 - player.hp * 8;
+  if (card.id === "penalty") score += player.hp < player.maxHp ? 68 : 28;
+  // 先穿装备、开挡拆，再发动进攻，连招更符合真实打牌逻辑。
+  if (card.equip) score += ({ ring: 92, sleeve: 82, shoes: 74, board: 62 })[card.equip] || 50;
+  if (card.id === "screen") score += 48 + (player.hand.some((item) => item.id === "breakthrough" || item.id === "three") ? 46 : -20);
+  if (card.id === "assist") score += 38 + (target ? scoreSupportTarget(player, target) : 0);
+  if (card.id === "momentum") score += 36 + (target ? scoreSupportTarget(player, target) * 0.72 : 0);
+  if (card.id === "breakthrough") score += 54 + scoreAiTarget(player, target, card);
+  if (card.id === "three") score += 52 + scoreAiTarget(player, target, card) + (player.role.id === "curry" || player.role.id === "yi" ? 14 : 0);
+  if (card.id === "steal") score += 46 + scoreAiTarget(player, target, card) + ((target?.hand.length || 0) + Object.keys(target?.equipment || {}).length) * 5;
   if (card.id === "double") score += 60 + scoreAiTarget(player, target, card) + aiLevelProfile().tacticWeight * 12;
-  if (card.id === "foul") score += 42 + scoreAiTarget(player, target, card) + (target?.hand.some((item) => item.offensive) ? 20 : 0);
-  if (card.id === "fastbreak") score += 58 + aiTargetsForCard(player, { id: "breakthrough", offensive: true, range: 1, target: "enemy" }).length * 10;
-  if (player.role.id === "doncic" && card.tactic) score += 10;
-  if (player.role.id === "nash" && card.id === "assist") score += 14;
+  if (card.id === "foul") score += 44 + scoreAiTarget(player, target, card) + (target?.offenseLocked ? -80 : 18);
+  if (card.id === "fastbreak") score += 60 + Math.min(2, alivePlayers().length - 1) * 12;
+  if (player.role.id === "doncic" && card.tactic && !player.tacticBonusUsed) score += 14;
+  if (player.role.id === "nash" && card.id === "assist") score += 16;
   if (state.aiLevel === "rookie" && card.tactic) score -= 10;
   return score;
 }
@@ -2615,32 +2854,70 @@ function scoreSupportTarget(player, target) {
   return relation * 38 + (target.hp <= 2 ? 12 : 0) + Math.max(0, target.maxHp - target.hand.length) * 4;
 }
 
+function perceivedCamp(target) {
+  if (!target) return "unknown";
+  if (target.identity === "核心") return "core";
+  if (target.revealed || !target.alive) {
+    if (target.identity === "队友") return "core";
+    if (target.identity === "挑战者") return "rebel";
+    if (target.identity === "独狼") return "lone";
+  }
+  const s = target.suspicion || 0;
+  if (s >= 20) return "rebel";
+  if (s <= -20) return "core";
+  return "unknown";
+}
+
 function aiIdentityScore(player, target) {
   if (state.aiLevel === "rookie") return target.hp <= 2 ? 12 : 0;
   if (target === player) return -60;
+  const camp = perceivedCamp(target);
+  const s = target.suspicion || 0;
   if (player.identity === "核心" || player.identity === "队友") {
-    if (target.identity === "挑战者") return 52;
-    if (target.identity === "独狼") return 42;
-    if (target.identity === "核心" || target.identity === "队友") return -70;
+    if (target.identity === "核心") return -90;
+    if (camp === "rebel") return 46 + Math.min(24, Math.max(0, s * 0.4));
+    if (camp === "lone") return 42;
+    if (camp === "core") return -58;
+    // 未暴露身份：略偏向试探高牌量或有轻微敌意倾向的目标。
+    return 8 + s * 0.6;
   }
   if (player.identity === "挑战者") {
-    if (target.identity === "核心") return 75;
-    if (target.identity === "队友") return 34;
-    if (target.identity === "挑战者") return -54;
+    if (target.identity === "核心") return 76;
+    if (camp === "core") return 34 + Math.min(20, Math.abs(s) * 0.35);
+    if (camp === "rebel") return -46;
+    if (camp === "lone") return 18;
+    return 10 - s * 0.45;
   }
   if (player.identity === "独狼") {
-    if (alivePlayers().length <= 3 && target.identity === "核心") return 70;
-    return target.identity === "独狼" ? -60 : 34;
+    const alive = alivePlayers().length;
+    if (alive <= 2) return 80;
+    if (alive === 3 && target.identity === "核心") return 58;
+    // 独狼中期优先削弱强势方，防止核心过早被挑战者秒掉。
+    if (target.identity === "核心") return target.hp <= 2 ? -25 : 22;
+    return 28 + (camp === "rebel" ? 14 : 0);
   }
   return 0;
 }
 
 function aiRelation(player, target) {
-  if (target === player) return 0.45;
-  if ((player.identity === "核心" || player.identity === "队友") && (target.identity === "核心" || target.identity === "队友")) return 1;
-  if (player.identity === "挑战者" && target.identity === "挑战者") return 0.85;
-  if (player.identity === "独狼") return -0.35;
-  return -0.75;
+  if (target === player) return 0.55;
+  const camp = perceivedCamp(target);
+  if (player.identity === "核心" || player.identity === "队友") {
+    if (target.identity === "核心") return 1.0;
+    if (camp === "core") return 0.85;
+    if (camp === "rebel" || camp === "lone") return -0.8;
+    return -0.1;
+  }
+  if (player.identity === "挑战者") {
+    if (target.identity === "核心" || camp === "core") return -0.85;
+    if (camp === "rebel") return 0.75;
+    return 0.05;
+  }
+  if (player.identity === "独狼") {
+    if (target.identity === "核心" && alivePlayers().length > 3 && target.hp <= 2) return 0.3;
+    return -0.35;
+  }
+  return -0.5;
 }
 
 function aiActionReason(player, card, target = null) {
@@ -2708,6 +2985,131 @@ function flashSeat(player) {
   seat.classList.add("flash");
 }
 
+let playStageTimer = null;
+
+function fxDuration(baseMs) {
+  return state.aiSpeed === "instant" ? Math.round(baseMs * 0.35) : baseMs;
+}
+
+function showPlayedCardStage(player, card, targetPlayer) {
+  const stage = qs("#playStage");
+  if (!stage || !card) return;
+  const suitClass = card.colorName === "red" ? "suit-red" : "suit-black";
+  const route = targetPlayer && targetPlayer !== player
+    ? `${escapeHtml(player.role.cn)} → ${escapeHtml(targetPlayer.role.cn)}`
+    : escapeHtml(player.role.cn);
+  stage.innerHTML = `
+    <div class="stage-card kind-${cardKindClass(card)}" style="--card-color:${card.color || "#ffd05a"}">
+      <div class="stage-card-top">
+        <span>${escapeHtml(card.type || "出牌")}</span>
+        <span class="${suitClass}">${escapeHtml(card.suit || "")}${card.rank ? formatRank(card.rank) : ""}</span>
+      </div>
+      <div class="stage-card-icon">${escapeHtml(card.icon || "🏀")}</div>
+      <div class="stage-card-title">${escapeHtml(card.name)}</div>
+      <div class="stage-card-route">${route}</div>
+    </div>
+  `;
+  stage.classList.remove("active");
+  void stage.offsetWidth;
+  stage.classList.add("active");
+  if (playStageTimer) window.clearTimeout(playStageTimer);
+  playStageTimer = window.setTimeout(() => {
+    stage.classList.remove("active");
+  }, fxDuration(920));
+}
+
+function showJudgeStage(reason, card) {
+  const stage = qs("#playStage");
+  if (!stage || !card) return;
+  const isRed = card.colorName === "red";
+  stage.innerHTML = `
+    <div class="stage-card stage-judge ${isRed ? "judge-red" : "judge-black"}" style="--card-color:${isRed ? "#ef4444" : "#38bdf8"}">
+      <div class="stage-card-top">
+        <span>${escapeHtml(reason)}判定</span>
+        <span class="${isRed ? "suit-red" : "suit-black"}">${escapeHtml(card.suit)}${formatRank(card.rank)}</span>
+      </div>
+      <div class="stage-card-icon">${isRed ? "+" : "♠"}</div>
+      <div class="stage-card-title">${isRed ? "红色回血" : "黑色摸牌"}</div>
+      <div class="stage-card-route">${escapeHtml(card.name)}</div>
+    </div>
+  `;
+  stage.classList.remove("active");
+  void stage.offsetWidth;
+  stage.classList.add("active");
+  if (playStageTimer) window.clearTimeout(playStageTimer);
+  playStageTimer = window.setTimeout(() => {
+    stage.classList.remove("active");
+  }, fxDuration(1100));
+}
+
+function animateTrajectory(player, targetIndex, card) {
+  const svg = qs("#fxTrajectory");
+  const arena = qs(".arena");
+  if (!svg || !arena) return;
+  const fromIdx = state.players.indexOf(player);
+  const toIdx = targetIndex === null || targetIndex === undefined ? fromIdx : targetIndex;
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+  const fromEl = qs(`[data-player="${fromIdx}"]`);
+  const toEl = qs(`[data-player="${toIdx}"]`);
+  if (!fromEl || !toEl) return;
+  const arenaBox = arena.getBoundingClientRect();
+  if (!arenaBox.width || !arenaBox.height) return;
+  const fromBox = fromEl.getBoundingClientRect();
+  const toBox = toEl.getBoundingClientRect();
+  const x1 = fromBox.left + fromBox.width / 2 - arenaBox.left;
+  const y1 = fromBox.top + fromBox.height / 2 - arenaBox.top;
+  const x2 = toBox.left + toBox.width / 2 - arenaBox.left;
+  const y2 = toBox.top + toBox.height / 2 - arenaBox.top;
+  const arcLift = card?.id === "three" ? 95 : 48;
+  const cx = (x1 + x2) / 2;
+  const cy = Math.min(y1, y2) - arcLift;
+  const color = card?.color || "#ffd05a";
+  svg.setAttribute("viewBox", `0 0 ${arenaBox.width} ${arenaBox.height}`);
+  const ns = "http://www.w3.org/2000/svg";
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+  path.setAttribute("class", `fx-arc ${card?.id === "three" ? "arc-three" : ""}`);
+  path.style.stroke = color;
+  svg.appendChild(path);
+  window.setTimeout(() => path.remove(), fxDuration(680));
+}
+
+function spawnFloatText(player, text, kind = "info") {
+  const layer = qs("#fxFloatLayer");
+  const arena = qs(".arena");
+  if (!layer || !arena || !player) return;
+  const idx = state.players.indexOf(player);
+  const seat = qs(`[data-player="${idx}"]`);
+  if (!seat) return;
+  const arenaBox = arena.getBoundingClientRect();
+  const seatBox = seat.getBoundingClientRect();
+  if (!arenaBox.width || !seatBox.width) return;
+  const x = seatBox.left + seatBox.width / 2 - arenaBox.left;
+  const y = seatBox.top + Math.min(32, seatBox.height * 0.28) - arenaBox.top;
+  const jitter = (Math.random() - 0.5) * 28;
+  const el = document.createElement("div");
+  el.className = `fx-float fx-${kind}`;
+  el.textContent = text;
+  el.style.left = `${Math.max(44, Math.min(arenaBox.width - 44, x + jitter))}px`;
+  el.style.top = `${Math.max(16, Math.min(arenaBox.height - 24, y))}px`;
+  layer.appendChild(el);
+  window.setTimeout(() => el.remove(), fxDuration(1250));
+}
+
+function triggerSkillBanner(player, skillName, detail = "") {
+  spawnFloatText(player, `⚡ ${skillName}${detail ? ` · ${detail}` : ""}`, "skill");
+}
+
+function clearArenaFx() {
+  if (playStageTimer) window.clearTimeout(playStageTimer);
+  playStageTimer = null;
+  qs("#playStage")?.classList.remove("active");
+  const svg = qs("#fxTrajectory");
+  if (svg) svg.innerHTML = "";
+  const layer = qs("#fxFloatLayer");
+  if (layer) layer.innerHTML = "";
+}
+
 function log(message) {
   state.logEntries = [message, ...(state.logEntries || [])].slice(0, 80);
   const logEl = qs("#log");
@@ -2724,6 +3126,7 @@ let autoEndTimer = null;
 let aiActionTimer = null;
 let coachTipTimer = null;
 let chainQueue = [];
+let aiTurnContext = null;
 let turnSerial = 0;
 
 function startCountdown(seconds, label, onExpire) {
@@ -2826,8 +3229,8 @@ function soundForCard(card) {
 
 function pendingResponseSnapshot() {
   if (!state.pendingResponse) return null;
-  const { type, sourceIndex, playerIndex, card, allowed, need, used, autoPass } = state.pendingResponse;
-  return { type, sourceIndex, playerIndex, card, allowed, need, used, autoPass: Boolean(autoPass) };
+  const { type, sourceIndex, playerIndex, card, allowed, need, used, autoPass, blockCountsAsFull } = state.pendingResponse;
+  return { type, sourceIndex, playerIndex, card, allowed, need, used, autoPass: Boolean(autoPass), blockCountsAsFull: Boolean(blockCountsAsFull) };
 }
 
 function discardRequestSnapshot() {
@@ -2862,6 +3265,7 @@ function gameSnapshot() {
     homeScore: state.homeScore,
     awayScore: state.awayScore,
     gameOver: state.gameOver,
+    suddenDeath: Boolean(state.suddenDeath),
     finishMessage: state.finishMessage,
     tipoffText: state.tipoffText,
     logEntries: state.logEntries || [],
@@ -2905,6 +3309,7 @@ function applyGameSnapshot(game) {
     homeScore: Number(game.homeScore) || 0,
     awayScore: Number(game.awayScore) || 0,
     gameOver: Boolean(game.gameOver),
+    suddenDeath: Boolean(game.suddenDeath),
     finishMessage: game.finishMessage || "",
     tipoffText: game.tipoffText || "",
     logEntries: Array.isArray(game.logEntries) ? game.logEntries : [],
@@ -3285,8 +3690,10 @@ qs("#startBtn").addEventListener("click", () => {
 function returnToHome() {
   turnSerial += 1;
   chainQueue = [];
+  aiTurnContext = null;
   clearCountdown();
   clearAutoEnd();
+  clearArenaFx();
   stopMusic();
   hideEndModal();
   qs("#log").innerHTML = "";
@@ -3340,6 +3747,14 @@ qs("#endTurnBtn").addEventListener("click", () => {
   else endCurrentTurn();
 });
 qs("#sortHandBtn").addEventListener("click", sortUserHand);
+qs(".arena")?.addEventListener("click", (event) => {
+  if (!state.awaitingTarget) return;
+  if (event.target.closest("[data-player]")) return;
+  state.awaitingTarget = null;
+  state.selectedCardIndex = null;
+  showTip("已取消选牌。", 1200);
+  render();
+});
 qs("#chatForm").addEventListener("submit", (event) => {
   event.preventDefault();
   sendChatMessage(qs("#chatInput").value, "text");
